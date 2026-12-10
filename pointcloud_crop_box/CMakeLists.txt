@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.11)
+cmake_minimum_required(VERSION 3.20)
 project(pointcloud_crop_box)
 
 if(CMAKE_COMPILER_IS_GNUCXX OR CMAKE_CXX_COMPILER_ID MATCHES "Clang")
@@ -34,14 +34,32 @@ generate_parameter_library(pointcloud_crop_box_params
 add_library(pointcloud_crop_box_node_component SHARED
             src/pointcloud_crop_box_node.cpp)
 
-ament_target_dependencies(pointcloud_crop_box_node_component
-                          ${PACKAGE_DEPENDENCIES})
-
-target_link_libraries(pointcloud_crop_box_node_component ${PCL_LIBRARIES}
-                      pointcloud_crop_box_params)
+target_link_libraries(
+  pointcloud_crop_box_node_component
+  laser_geometry::laser_geometry
+  pcl_ros::pcl_ros_tf
+  rclcpp::rclcpp
+  rclcpp_components::component
+  ${sensor_msgs_TARGETS}
+  tf2::tf2
+  tf2_geometry_msgs::tf2_geometry_msgs
+  tf2_ros::tf2_ros
+  tf2_sensor_msgs::tf2_sensor_msgs
+  ${visualization_msgs_TARGETS}
+  ${PCL_LIBRARIES}
+  pointcloud_crop_box_params)
 target_include_directories(
   pointcloud_crop_box_node_component
   PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>)
+
+# pcl_conversions is header-only and on Jazzy exports no CMake target
+if(TARGET pcl_conversions::pcl_conversions)
+  target_link_libraries(pointcloud_crop_box_node_component
+                        pcl_conversions::pcl_conversions)
+else()
+  target_include_directories(pointcloud_crop_box_node_component
+                             PUBLIC ${pcl_conversions_INCLUDE_DIRS})
+endif()
 
 rclcpp_components_register_node(
   pointcloud_crop_box_node_component PLUGIN
